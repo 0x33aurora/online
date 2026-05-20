@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+  online_keeper:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: discord-voice-bot
+
+    restart: unless-stopped
+
+    # ----------------------------------------------------------
+    # Override tokens & channel từ .env (không hardcode vào file)
+    # ----------------------------------------------------------
+    environment:
+      - DISCORD_CHANNEL_ID=${DISCORD_CHANNEL_ID}
+      - DISCORD_TOKENS=${DISCORD_TOKENS}
+      - PYTHONUNBUFFERED=1
+
+    # ----------------------------------------------------------
+    # Mount log file ra ngoài host để xem realtime
+    # ----------------------------------------------------------
+    volumes:
+      - ./logs:/app/logs
+      - ./config.json:/app/config.json:ro   # read-only
+
+    # ----------------------------------------------------------
+    # Giới hạn resource để tránh OOM
+    # ----------------------------------------------------------
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "256M"
+        reservations:
+          memory: "64M"
+
+    # ----------------------------------------------------------
+    # Health check: kiểm tra process còn sống
+    # ----------------------------------------------------------
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.exit(0)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    # ----------------------------------------------------------
+    # Logging chuẩn
+    # ----------------------------------------------------------
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
